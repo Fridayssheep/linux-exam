@@ -39,6 +39,9 @@ log:
   level: 4
   filename: "/dev/stdout"
 
+cron:
+  log:
+    error_filename: "/dev/stdout"
 resty:
   timeout: "5s"
 

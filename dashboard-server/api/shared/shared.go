@@ -26,7 +26,12 @@ func Bind(ctx *gin.Context, v any) bool {
 
 func GatewayAuth(ctx *gin.Context) bool {
 	secret := app.Pick().Conf.Gateway.Secret
-	got := strings.TrimPrefix(ctx.GetHeader("Authorization"), "Bearer ")
+	h := ctx.GetHeader("Authorization")
+	if !strings.HasPrefix(h, "Bearer ") {
+		reply.Fail(ctx, comm.CodePermissionDenied)
+		return false
+	}
+	got := strings.TrimSpace(strings.TrimPrefix(h, "Bearer "))
 	if secret == "" || got != secret {
 		reply.Fail(ctx, comm.CodePermissionDenied)
 		return false

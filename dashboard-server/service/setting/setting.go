@@ -20,6 +20,7 @@ const (
 	KeyImageAdvanced = "container.image_advanced"
 	KeyNetwork       = "container.network"
 	KeyAPIURL        = "container.api_url"
+	KeyHostGateway   = "container.host_gateway"
 )
 
 type Values struct {
@@ -33,6 +34,7 @@ type Values struct {
 	ImageAdvanced string  `json:"image_advanced"`
 	Network       string  `json:"network"`
 	APIURL        string  `json:"api_url"`
+	HostGateway   string  `json:"host_gateway"`
 }
 
 type Manager struct {
@@ -53,6 +55,7 @@ func New(st *store.Store, c *comm.BizConfig) (*Manager, error) {
 		ImageAdvanced: c.Container.ImageAdvanced,
 		Network:       c.Container.Network,
 		APIURL:        c.Container.APIURL,
+		HostGateway:   c.Container.HostGateway,
 	}
 	if v.CPUs <= 0 {
 		v.CPUs = 1
@@ -136,6 +139,9 @@ func (m *Manager) applyMapLocked(kv map[string]string) {
 	if s, ok := kv[KeyAPIURL]; ok && s != "" {
 		m.val.APIURL = s
 	}
+	if s, ok := kv[KeyHostGateway]; ok {
+		m.val.HostGateway = s
+	}
 }
 
 func (m *Manager) Snapshot() Values {
@@ -166,5 +172,6 @@ func (m *Manager) ToMap(v Values) map[string]string {
 		KeyImageAdvanced: v.ImageAdvanced,
 		KeyNetwork:       v.Network,
 		KeyAPIURL:        v.APIURL,
+		KeyHostGateway:   v.HostGateway,
 	}
 }

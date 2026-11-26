@@ -30,7 +30,7 @@ services:
     networks: [exam-svc, exam-net]
     ports:
       - "127.0.0.1:8888:8888"
-      - "172.28.0.1:8888:8888"
+      - "10.42.0.1:8888:8888"
     depends_on:
       mysql:
         condition: service_healthy
@@ -62,11 +62,13 @@ services:
 
 networks:
   exam-svc:
+    name: exam-svc
   exam-net:
+    name: exam-net
     internal: true
     ipam:
       config:
-        - subnet: 172.28.0.0/16
+        - subnet: 10.42.0.0/16
     driver_opts:
       com.docker.network.bridge.enable_icc: "false"
 

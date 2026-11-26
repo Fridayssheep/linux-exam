@@ -133,6 +133,7 @@ func (s *Service) Ensure(ctx context.Context, userID int64, tier string) (*model
 	if tier == model.TierAdvanced {
 		image = vals.ImageAdvanced
 	}
+	gw := s.hostGateway(runCtx, vals)
 	args := []string{
 		"run", "-d",
 		"--name", row.DockerName,
@@ -140,7 +141,7 @@ func (s *Service) Ensure(ctx context.Context, userID int64, tier string) (*model
 		"--label", "exam.tier=" + tier,
 		"--label", "exam.user_id=" + strconv.FormatInt(userID, 10),
 		"--network", vals.Network,
-		"--add-host", "host.docker.internal:host-gateway",
+		"--add-host", "host.docker.internal:" + gw,
 		"--cpus", strconv.FormatFloat(vals.CPUs, 'f', 2, 64),
 		"--memory", strconv.Itoa(vals.MemoryMB) + "m",
 		"--pids-limit", strconv.Itoa(vals.PidsLimit),
@@ -239,6 +240,7 @@ func (s *Service) Reset(ctx context.Context, id int64) (*model.Container, error)
 	}
 	runCtx, cancel := context.WithTimeout(ctx, s.timeout)
 	defer cancel()
+	gw := s.hostGateway(runCtx, vals)
 	args := []string{
 		"run", "-d",
 		"--name", c.DockerName,
@@ -246,7 +248,7 @@ func (s *Service) Reset(ctx context.Context, id int64) (*model.Container, error)
 		"--label", "exam.tier=" + c.Tier,
 		"--label", "exam.user_id=" + strconv.FormatInt(c.UserID, 10),
 		"--network", vals.Network,
-		"--add-host", "host.docker.internal:host-gateway",
+		"--add-host", "host.docker.internal:" + gw,
 		"--cpus", strconv.FormatFloat(vals.CPUs, 'f', 2, 64),
 		"--memory", strconv.Itoa(vals.MemoryMB) + "m",
 		"--pids-limit", strconv.Itoa(vals.PidsLimit),
@@ -347,4 +349,17 @@ func (s *Service) userLock(userID int64) *sync.Mutex {
 
 func dockerName(tier string, userID int64) string {
 	return "exam-" + tier + "-u" + strconv.FormatInt(userID, 10)
+}
+
+func (s *Service) hostGateway(ctx context.Context, vals setting.Values) string {
+	if vals.HostGateway != "" {
+		return vals.HostGateway
+	}
+	out, err := s.dockerOutput(ctx, "network", "inspect", vals.Network, "--format", "{{(index .IPAM.Config 0).Gateway}}")
+	if err == nil {
+		if gw := strings.TrimSpace(out); gw != "" && gw != "<no value>" {
+			return gw
+		}
+	}
+	return "host-gateway"
 }

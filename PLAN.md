@@ -540,7 +540,7 @@ services:
     networks: [exam-svc, exam-net]
     depends_on: [mysql]
     ports:
-      - "172.28.0.1:8888:8888"   # 仅绑到 exam-net bridge 网关 IP
+      - "10.42.0.1:8888:8888"   # 仅绑到 exam-net bridge 网关 IP
 
   dashboard-web:
     build: ./dashboard-web
@@ -567,7 +567,7 @@ networks:
     internal: true
     ipam:
       config:
-        - subnet: 172.28.0.0/16
+        - subnet: 10.42.0.0/16
     driver_opts:
       com.docker.network.bridge.enable_icc: "false"
 ```
@@ -590,13 +590,13 @@ docker run -d \
   - 考生容器之间不能互访；
   - 只能访问宿主机上暴露的 dashboard API。
 - dashboard-server API 的暴露方式：
-  - 方案 A（优先）：把 server 的 8888 绑定到 `exam-net` 的 bridge 网关 IP，例如 `172.28.0.1:8888:8888`；
+  - 方案 A（优先）：把 server 的 8888 绑定到 `exam-net` 的 bridge 网关 IP，例如 `10.42.0.1:8888:8888`；
   - server 同时接到 `exam-svc` 和 `exam-net`，确保网络和端口绑定存在；`icc=false` 阻止考生直接访问 server 容器 IP，考生走宿主 bridge IP；
-  - 方案 B（A 不通时）：server 用 `network_mode: host`，监听 `172.28.0.1:8888`；
+  - 方案 B（A 不通时）：server 用 `network_mode: host`，监听 `10.42.0.1:8888`；
   - 考生容器通过 `http://host.docker.internal:8888` 访问。
 - 宿主机防火墙/`DOCKER-USER`：
   - 公网只放行 gateway 的 2222；宿主机 sshd 只监听 127.0.0.1 或由防火墙拒绝 22；
-  - 允许 `exam-net` 网段 → `172.28.0.1:8888`；
+  - 允许 `exam-net` 网段 → `10.42.0.1:8888`；
   - 拒绝 `exam-net` 网段 → 宿主机其他端口（包括宿主机 sshd 和 gateway 的 2222）。
 - MySQL 只在 `exam-svc`，不加入 `exam-net`，考生不可达。
 - gateway 容器只在 `exam-svc`，考生不可达。
@@ -638,7 +638,7 @@ docker run -d \
 目标：验证五个关键假设，避免后面返工。
 
 1. **Compose 网络**：`exam-net` 使用 `internal: true` + `enable_icc=false` 时：
-   - 考生容器能否通过宿主机发布端口访问 dashboard API（优先 `172.28.0.1:8888`）；
+   - 考生容器能否通过宿主机发布端口访问 dashboard API（优先 `10.42.0.1:8888`）；
    - 是否完全不能访问公网、不能互访；
    - 不通则验证 server `network_mode: host` 方案。
 2. **网关容器 PTY**：
@@ -948,7 +948,7 @@ linux-exam/
 
 1. **按需创建的开场压力**：50 人同时首次登录会触发 50 次 `docker run`。需要全局创建并发限制（如 5）+ 队列 + 友好“创建中”提示；镜像必须预拉。
 2. **docker.sock = 宿主机 root**：gateway 容器和 server 容器都挂载 socket，任一容器被逃逸/RCE 都等于宿主机 root。这是本方案明确接受的取舍。缓解：网关镜像最小化、ForceCommand 固定、单条 sudoers、忽略 argv、考生容器无 socket、API 仅内网 + token。
-3. **Compose 网络可达性**：`exam-net` 的 `internal + icc=false` 与宿主机发布端口组合需要 Phase 0 实测；不通则 server 改 `network_mode: host` 监听 `172.28.0.1:8888`。
+3. **Compose 网络可达性**：`exam-net` 的 `internal + icc=false` 与宿主机发布端口组合需要 Phase 0 实测；不通则 server 改 `network_mode: host` 监听 `10.42.0.1:8888`。
 4. **网关 PTY**：用 `syscall.Exec` 把进程替换成 `docker exec -it`，避免自己转发 PTY/resize；代价是退出容器即结束 SSH 会话，需要重连切换容器。
 5. **内存限流单实例**：server 重启后冷却/锁定清零；不支持多实例。50 人单机可接受，需在 runbook 注明。
 6. **无 secret 防伪造**：高级题可以被学生用假服务骗过；这是已接受的取舍。

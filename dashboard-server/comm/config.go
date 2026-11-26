@@ -32,6 +32,7 @@ type AdminConfig struct {
 type ContainerConfig struct {
 	Network       string        `mapstructure:"network"`
 	APIURL        string        `mapstructure:"api_url"`
+	HostGateway   string        `mapstructure:"host_gateway"`
 	ImageBasic    string        `mapstructure:"image_basic"`
 	ImageAdvanced string        `mapstructure:"image_advanced"`
 	CPUs          float64       `mapstructure:"cpus"`

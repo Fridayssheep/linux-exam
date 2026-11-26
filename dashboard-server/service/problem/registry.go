@@ -81,9 +81,15 @@ func Load(dir string) (*Registry, error) {
 	if err != nil {
 		return nil, err
 	}
+	tierRank := func(t string) int {
+		if t == TierBasic {
+			return 0
+		}
+		return 1
+	}
 	sort.Slice(r.all, func(i, j int) bool {
 		if r.all[i].Tier != r.all[j].Tier {
-			return r.all[i].Tier < r.all[j].Tier
+			return tierRank(r.all[i].Tier) < tierRank(r.all[j].Tier)
 		}
 		if r.all[i].Order != r.all[j].Order {
 			return r.all[i].Order < r.all[j].Order

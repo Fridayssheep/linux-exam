@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/zjutjh/mygo/foundation/reply"
 	"github.com/zjutjh/mygo/nlog"
+	"gorm.io/gorm"
 
 	"app/api/shared"
 	"app/comm"
@@ -85,7 +86,7 @@ func RegisterHandler() gin.HandlerFunc {
 		}
 		u := &model.User{Username: req.Username, PasscodeHash: hash}
 		if err := app.Pick().Store.CreateUser(u); err != nil {
-			if strings.Contains(strings.ToLower(err.Error()), "duplicate") {
+			if errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(strings.ToLower(err.Error()), "duplicate") {
 				reply.Fail(ctx, comm.CodeUserExist)
 				return
 			}

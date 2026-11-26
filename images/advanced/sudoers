@@ -1,1 +1,1 @@
-exam ALL=(root) NOPASSWD: /usr/bin/supervisorctl start backend, /usr/bin/supervisorctl stop backend, /usr/bin/supervisorctl restart backend, /usr/bin/supervisorctl start nginx, /usr/bin/supervisorctl stop nginx, /usr/bin/supervisorctl restart nginx, /usr/sbin/nginx -t
+exam ALL=(root) NOPASSWD: /usr/bin/supervisorctl start backend, /usr/bin/supervisorctl stop backend, /usr/bin/supervisorctl restart backend, /usr/bin/supervisorctl start nginx, /usr/bin/supervisorctl stop nginx, /usr/bin/supervisorctl restart nginx, /usr/bin/supervisorctl status, /usr/sbin/nginx -t
