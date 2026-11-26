@@ -267,6 +267,8 @@ func (s *Service) Reset(ctx context.Context, id int64) (*model.Container, error)
 		_ = s.st.UpdateContainerFields(c.ID, map[string]any{"status": model.ContainerError, "last_error": err.Error()})
 		return nil, err
 	}
+	dockerID, _ := s.dockerOutput(runCtx, "inspect", "--format", "{{.Id}}", c.DockerName)
+	c.DockerID = strings.TrimSpace(dockerID)
 	c.Status = model.ContainerRunning
 	if err := s.st.SaveContainer(c); err != nil {
 		return nil, err
