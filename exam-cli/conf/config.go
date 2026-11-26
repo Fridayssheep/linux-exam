@@ -3,35 +3,41 @@ package conf
 import (
 	"os"
 	"strings"
-
-	"github.com/spf13/viper"
 )
 
-// Config 配置项结构
 type Config struct {
-	APIBaseURL  string
-	ContainerId string
+	APIBaseURL string
+	Token      string
 }
 
 var conf *Config
 
-func Pick() *Config {
-	return conf
-}
+func Pick() *Config { return conf }
 
 func init() {
-	viper.AutomaticEnv()
 	conf = &Config{
-		APIBaseURL:  "http://127.0.0.1:8080",
-		ContainerId: "",
+		APIBaseURL: firstNonEmpty(os.Getenv("EXAM_API_URL"), readTrimmed("/etc/exam/api_url")),
+		Token:      firstNonEmpty(os.Getenv("EXAM_TOKEN"), readTrimmed("/etc/exam/token")),
 	}
-	if viper.IsSet("API_BASE_URL") {
-		conf.APIBaseURL = viper.GetString("API_BASE_URL")
+	if conf.APIBaseURL == "" {
+		conf.APIBaseURL = "http://host.docker.internal:8888"
 	}
+	conf.APIBaseURL = strings.TrimRight(conf.APIBaseURL, "/")
+}
 
-	b, err := os.ReadFile("/etc/container_id")
+func readTrimmed(path string) string {
+	b, err := os.ReadFile(path)
 	if err != nil {
-		conf.ContainerId = ""
+		return ""
 	}
-	conf.ContainerId = strings.TrimSpace(string(b))
+	return strings.TrimSpace(string(b))
+}
+
+func firstNonEmpty(values ...string) string {
+	for _, v := range values {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
