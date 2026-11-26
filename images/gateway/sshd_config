@@ -1,0 +1,20 @@
+Port 22
+ListenAddress 0.0.0.0
+PasswordAuthentication yes
+KbdInteractiveAuthentication no
+UsePAM yes
+PermitRootLogin no
+AllowUsers exam
+MaxAuthTries 3
+LoginGraceTime 20
+ClientAliveInterval 60
+ClientAliveCountMax 3
+ForceCommand /usr/bin/sudo /usr/local/bin/exam-gateway
+AllowTcpForwarding no
+AllowAgentForwarding no
+PermitTunnel no
+X11Forwarding no
+AllowStreamLocalForwarding no
+PermitUserEnvironment no
+Subsystem sftp /bin/false
+LogLevel VERBOSE

@@ -1,0 +1,1 @@
+exam ALL=(root) NOPASSWD: /usr/local/bin/exam-gateway

@@ -1,0 +1,74 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-exam-root}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-exam}
+      MYSQL_USER: ${MYSQL_USER:-exam}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-exam}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks: [exam-svc]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    mem_limit: 512m
+
+  dashboard-server:
+    build:
+      context: ..
+      dockerfile: dashboard-server/Dockerfile
+    restart: unless-stopped
+    command: ["./main", "--config", "./conf"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ../challenge:/opt/exam/challenges:ro
+      - ./server-config.yaml:/app/conf/config.yaml:ro
+    networks: [exam-svc, exam-net]
+    ports:
+      - "127.0.0.1:8888:8888"
+      - "172.28.0.1:8888:8888"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  dashboard-web:
+    build:
+      context: ../dashboard-web
+    restart: unless-stopped
+    networks: [exam-svc]
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on: [dashboard-server]
+
+  exam-gateway:
+    build:
+      context: ..
+      dockerfile: images/gateway/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${SSH_PORT:-2222}:22"
+    environment:
+      EXAM_API_URL: "http://dashboard-server:8888"
+      GATEWAY_SECRET: "${GATEWAY_SECRET:?set GATEWAY_SECRET}"
+      SSH_PASSWORD: "${SSH_PASSWORD:?set SSH_PASSWORD}"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [exam-svc]
+    depends_on: [dashboard-server]
+
+networks:
+  exam-svc:
+  exam-net:
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+
+volumes:
+  mysql-data:

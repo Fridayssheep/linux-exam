@@ -287,3 +287,9 @@ Temporary Items
 
 /**/solve.sh
 /**/.DS_Store
+.git
+PLAN.md
+ops/
+deploy/
+dashboard-web/
+challenge/

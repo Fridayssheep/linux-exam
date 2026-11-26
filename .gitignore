@@ -286,3 +286,5 @@ Temporary Items
 # End of https://www.toptal.com/developers/gitignore/api/macos
 
 /challenge/*
+# Local runtime
+exam-cli/exam-cli

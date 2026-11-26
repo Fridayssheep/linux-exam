@@ -1,0 +1,48 @@
+app:
+  name: "linux-exam"
+  env: "prod"
+http_server:
+  addr: ":8888"
+  log:
+    access_filename: "/dev/stdout"
+    error_filename: "/dev/stderr"
+biz:
+  challenges_dir: "/opt/exam/challenges"
+  judge:
+    timeout: "10s"
+    cooldown: "3s"
+    max_concurrency: 10
+    output_limit: 65536
+  gateway:
+    secret: "local-gateway-secret"
+  admin:
+    token: "local-admin-token"
+  container:
+    network: "exam-net"
+    api_url: "http://host.docker.internal:8888"
+    image_basic: "linux-exam-basic:latest"
+    image_advanced: "linux-exam-advanced:latest"
+    cpus: 1.0
+    memory_mb: 512
+    pids_limit: 256
+    max_total: 60
+    max_basic: 50
+    max_advanced: 30
+    create_timeout: "45s"
+log:
+  level: 4
+  filename: "/dev/stdout"
+resty:
+  timeout: "5s"
+mid_cors:
+  allow_origins: ["*"]
+db:
+  host: "mysql"
+  port: 3306
+  username: "exam"
+  password: "exam"
+  database: "exam"
+feishu:
+  enable: false
+  notice_webhook: ""
+  notice_secret: ""

@@ -1,0 +1,10 @@
+#!/usr/bin/env bpftrace
+/*
+ * 需要宿主机 root、bpftrace、tracefs 与 sys_enter_execve tracepoint。
+ * 输出 TSV：timestamp, pid, cgroup_id, exe, argv。
+ * cgroup_id 可用于对应容器日志，容器名称与用户名由 analyze.py 结合 mapping 快照解析。
+ */
+tracepoint:syscalls:sys_enter_execve
+{
+    printf("%lld\t%d\t%lld\t%s\t%s\n", nsecs / 1000000, pid, cgroup, str(args->filename), str(args->argv[0]));
+}
