@@ -656,7 +656,8 @@ docker run -d \
 
 **验证**：记录网络、PTY、创建耗时、socket 权限、bpftrace 可用性数据；确定默认资源上限和审计备选方案。
 
-> 当前开发机快速检查（2026-11-26）：`uname -r` = `7.3.5+deb14-amd64`；`bpftrace` 未安装；`/sys/kernel/tracing` 目录存在，但当前 uid 1000 下看不到 `sys_enter_execve` tracepoint。比赛宿主机需以 root 安装 bpftrace、确认 tracefs 挂载后再判定。
+> 当前开发机快速检查（2026-11-26）：`uname -r` = `7.3.5+deb14-amd64`；当前登录用户 uid 1000，`bpftrace` 仍不在 PATH，`sudo` 需要密码，因此未在此环境直接挂探针。
+> 已提供安全的一键检查脚本 `ops/audit/check-bpftrace.sh`：只列 tracepoint，并挂一个 10 秒内自动退出的一次性 `sys_enter_execve` 探针，不修改内核参数、不加载 kprobe、不常驻。请在比赛宿主机用 root 执行：`sudo bash ops/audit/check-bpftrace.sh`。
 
 ### Phase 1：数据模型、配置与内存限流（2~3 天）
 
