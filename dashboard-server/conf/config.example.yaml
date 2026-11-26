@@ -1,59 +1,57 @@
-# 应用基础配置
 app:
-  name: "app" # 应用名称
-  env: "dev" # 应用环境 dev|test|prod
+  name: "linux-exam"
+  env: "prod"
 
-# HTTP 服务配置
 http_server:
   addr: ":8888"
   log:
-    # 仅在本地开发调试时打开
-    # access_filename: "/dev/stdout"
-    # error_filename: "/dev/stderr"
+    access_filename: "/dev/stdout"
+    error_filename: "/dev/stderr"
 
-# 业务私有配置
 biz:
-  - id: 1
-    name: "hello_linux"
-    answer: "flag{hello_linux}"
-    score: 50
-# 应用业务日志配置
-log:
-  level: 4 # 日志级别 0: panic 1: fatal 2: error 3: warn 4: info 5: debug 6: trace
-  # 仅在本地开发调试时打开
-  # filename: "/dev/stdout"
+  challenges_dir: "/opt/exam/challenges"
+  judge:
+    timeout: "10s"
+    cooldown: "3s"
+    max_concurrency: 10
+    output_limit: 65536
+  gateway:
+    secret: "change-me-to-a-long-random-secret"
+  admin:
+    token: "change-me-to-a-long-random-admin-token"
+  container:
+    network: "exam-net"
+    api_url: "http://host.docker.internal:8888"
+    image_basic: "linux-exam-basic:latest"
+    image_advanced: "linux-exam-advanced:latest"
+    cpus: 1.0
+    memory_mb: 512
+    pids_limit: 256
+    max_total: 60
+    max_basic: 50
+    max_advanced: 30
+    create_timeout: "45s"
+  contest:
+    start_at: "0001-01-01T00:00:00Z"
+    end_at: "0001-01-01T00:00:00Z"
 
-# HTTP Client 配置
+log:
+  level: 4
+  filename: "/dev/stdout"
+
 resty:
   timeout: "5s"
 
-# 跨域中间件配置
 mid_cors:
-  allow_origins: [
-      # 本地/测试等环境配置 正式环境须去除
-      "*",
-      "https://test.*.com",
+  allow_origins: ["*"]
 
-      # 生产环境配置
-      "https://prod.*.com",
-    ]
-
-# 数据库配置
 db:
-  host: "127.0.0.1"
+  host: "mysql"
   port: 3306
-  username: "jh_user"
-  password: "jh_pass"
-  database: "jh_db"
+  username: "exam"
+  password: "exam"
+  database: "exam"
 
-# Redis 配置
-redis:
-  addrs:
-    - "127.0.0.1:6379"
-  db: 0
-  password: "jh_pass"
-
-# 飞书告警配置
 feishu:
   enable: false
   notice_webhook: ""
