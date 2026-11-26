@@ -2,7 +2,7 @@ app:
   name: "linux-exam"
   env: "prod"
 http_server:
-  addr: ":8888"
+  addr: "10.42.0.1:8888"
   log:
     access_filename: "/dev/stdout"
     error_filename: "/dev/stderr"
@@ -40,7 +40,7 @@ resty:
 mid_cors:
   allow_origins: ["*"]
 db:
-  host: "mysql"
+  host: "127.0.0.1"
   port: 3306
   username: "exam"
   password: "exam"

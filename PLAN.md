@@ -983,3 +983,71 @@ linux-exam/
    - 宿主机 bpftrace + `tracepoint:syscalls:sys_enter_execve` 可用性（内核/头文件/权限），不支持则 Phase 0 确定替代方案。
 3. PoC 通过后进入 Phase 1：Schema + 配置 + 内存限流。
 4. 每个 Phase 结束按第 6 节清单验收，再进入下一阶段。
+
+---
+
+## 9. 实施进度（2026-11-26）
+
+已完成并提交的模块：
+
+1. **数据模型与后端骨架**
+   - 新 Schema：`user/container/submission/setting`；
+   - 删除旧 `user.container_id` 与 `container_id + question_id` 唯一键；
+   - 新增 `uk_user_tier (user_id, tier)`；
+   - Go 内存提交冷却与登录失败计数，无 Redis；
+   - 新增 `meta.yaml` 题目注册表、错误码、题目层级校验。
+2. **判题与 CLI**
+   - `docker exec` 宿主机判题，双层超时、干净环境、输出截断、并发限制；
+   - `exam-cli` 改为 `submit <problem_id>` / `info` / `show`，不再提交答案或 flag。
+3. **网关与部署骨架**
+   - 独立 `exam-gateway` 容器，内置 sshd；
+   - `ForceCommand sudo exam-gateway`，单条 sudoers；
+   - 网关二进制校验 TTY、忽略 `SSH_ORIGINAL_COMMAND`，`syscall.Exec` 直接进入 `docker exec -it`；
+   - Compose：MySQL + server + web + gateway；
+   - basic / advanced / gateway / server / web 镜像。
+4. **按需容器与动态配置**
+   - 首次 basic / 解锁 advanced 时 `docker run`；
+   - `uk_user_tier` + per-user mutex + 创建 semaphore；
+   - 管理接口动态更新 CPU/内存/pids/上限，并可 `docker update` 运行中容器。
+5. **题目**
+   - basic：签到、文件权限、启动 HTTP 服务；
+   - advanced：Nginx 上游、端口冲突、配置/权限、日志 502 四个递进 Checkpoint；
+   - 上一关通过后调用 `/opt/exam/stages/<next>.sh` 布置下一关。
+6. **Material 3 前端**
+   - 分层排行榜、基础通关标记、自动轮询；
+   - `/admin` 管理页：环境规格、上限、容器重置/启停、参赛进度。
+7. **审计与运维**
+   - `export-mapping.sh`、`analyze.py --mapping` 按人复核；
+   - 安全的 `check-bpftrace.sh`；
+   - backup/healthcheck/cleanup/reset 脚本。
+
+### 实际验证结果
+
+- `dashboard-server`：`go test -race ./...` 通过。
+- `exam-gateway`、`exam-cli`：`go test ./...`、`go vet ./...`、`go build` 通过。
+- `dashboard-web`：`npm run build` 通过。
+- Compose 全栈：MySQL healthy、server healthy、gateway 2222、web 8080。
+- SSH 非 TTY 拒绝；`SSH_ORIGINAL_COMMAND` 忽略；网关内 `exam` 无 docker 权限，`sudo -l` 仅网关一条。
+- 注册 → 按需 basic → `exam-cli info` → `exam-cli submit` → 排行榜更新通过。
+- basic 全通关 → 高阶菜单 → 按需 advanced → 管理端重置通过。
+- 高级四个 Checkpoint 在本地联调中完整走通。
+- 考生容器无 docker.sock、不能访问公网、不能访问其他考生容器。
+
+### Phase 0 网络结论
+
+在 `exam-net` 使用 `internal: true` + `enable_icc=false`、server 发布端口到 `10.42.0.1:8888` 时，考生容器访问该 DNAT 端口会超时。已按 PLAN 方案 B 落地：
+
+- `dashboard-server` 使用 `network_mode: host`，监听 `10.42.0.1:8888`；
+- gateway/web 同时加入 `exam-net`，可访问宿主 bridge IP；
+- 考生容器通过 `host.docker.internal:8888` 访问；
+- MySQL 只绑定 `127.0.0.1:3306`。
+
+### bpftrace 结论
+
+当前开发环境仍看不到 `bpftrace`，且 `sudo` 需要密码，未直接挂载探针。已提供 `ops/audit/check-bpftrace.sh`，请在比赛宿主机用 root 执行：
+
+```bash
+sudo bash ops/audit/check-bpftrace.sh
+```
+
+脚本只列 tracepoint 并挂一个 10 秒内自动退出的 `sys_enter_execve` 探针，不修改内核参数、不加载 kprobe、不常驻。
